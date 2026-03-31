@@ -13,7 +13,7 @@ var amplitude: float = 50.0
 var frequency: float = 2.0
 var time_elapsed: float = 0.0
 
-enum DropType { NONE, CREDITS, HEALTH, WEAPON, SPECIAL }
+enum DropType { NONE, CREDITS, HEALTH, WEAPON, SPECIAL, ARTIFACT }
 var drops: Array[DropType] = []
 var rarity: int = 0
 
