@@ -22,6 +22,7 @@ position = Vector2(160, 90)
 [node name="GameOverScreen" parent="." instance=ExtResource("5")]
 
 [node name="LevelController" type="Node" parent="."]
+script = ExtResource("6")
 
 [node name="ProjectilePool" type="Node" parent="."]
 script = ExtResource("7")
