@@ -42,6 +42,7 @@ func take_damage(amount: int):
 		die()
 
 func die():
+	spawn_explosion()
 	var drop_roll = randf()
 	var drop_chance = 0.3
 	if rarity >= 2:
@@ -51,6 +52,17 @@ func die():
 		spawn_powerup()
 	died.emit(points, drops)
 	queue_free()
+
+func spawn_explosion():
+	var particles = GPUParticles2D.new()
+	particles.amount = 10
+	particles.one_shot = true
+	particles.explosiveness = 1.0
+	particles.position = position
+	add_child(particles)
+	particles.emitting = true
+	await particles.finished
+	particles.queue_free()
 
 func spawn_powerup():
 	var powerup_scene = preload("res://scenes/powerup.tscn")

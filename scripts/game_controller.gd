@@ -8,6 +8,7 @@ signal credits_updated(credits: int)
 @onready var shop = $Shop
 @onready var player = $Player
 @onready var projectile_pool = $ProjectilePool
+@onready var camera = $Player/Camera2D
 
 var credits: int = 0
 var is_paused: bool = false
@@ -17,8 +18,12 @@ func _ready():
 	player.add_to_group("player")
 	projectile_pool.add_to_group("projectile_pool")
 	player.died.connect(_on_player_died)
+	player.health_changed.connect(_on_player_health_changed)
 	level_controller.floor_completed.connect(_on_floor_completed)
 	level_controller.game_won.connect(_on_game_won)
+
+func _on_player_health_changed(current: int, max: int):
+	camera.start_shake(5.0, 0.3)
 
 func _on_player_died():
 	$GameOverScreen.show_game_over(credits * 10, 1)
