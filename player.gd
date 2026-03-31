@@ -65,3 +65,13 @@ func keep_in_bounds():
 	var viewport = get_viewport_rect()
 	position.x = clamp(position.x, 0, viewport.size.x)
 	position.y = clamp(position.y, 0, viewport.size.y)
+
+func heal(amount: int):
+	current_health = min(current_health + amount, max_health)
+	health_changed.emit(current_health, max_health)
+
+func apply_speed_boost(amount: float):
+	speed += amount
+
+func activate_special(type: int):
+	pass  # Implement special power-up effects

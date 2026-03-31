@@ -15,6 +15,7 @@ var time_elapsed: float = 0.0
 
 enum DropType { NONE, CREDITS, HEALTH, WEAPON, SPECIAL }
 var drops: Array[DropType] = []
+var rarity: int = 0
 
 func _ready():
 	area_entered.connect(_on_area_entered)
@@ -41,8 +42,29 @@ func take_damage(amount: int):
 		die()
 
 func die():
+	var drop_roll = randf()
+	var drop_chance = 0.3
+	if rarity >= 2:
+		drop_chance = 0.8
+	
+	if drop_roll < drop_chance:
+		spawn_powerup()
 	died.emit(points, drops)
 	queue_free()
+
+func spawn_powerup():
+	var powerup_scene = preload("res://scenes/powerup.tscn")
+	var instance = powerup_scene.instantiate()
+	instance.position = position
+	instance.rarity = determine_rarity()
+	add_child(instance)
+
+func determine_rarity() -> int:
+	var roll = randf()
+	if roll < 0.01: return 3  # LEGENDARY
+	if roll < 0.1: return 2   # RARE
+	if roll < 0.3: return 1  # UNCOMMON
+	return 0  # COMMON
 
 func check_out_of_bounds():
 	var viewport = get_viewport_rect()
