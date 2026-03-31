@@ -1,0 +1,4 @@
+[gd_scene format=3 uid="uid://bvluuwenk8v7b"]
+
+[node name="Heart" type="TextureRect" unique_id=634956088]
+custom_minimum_size = Vector2(32, 32)

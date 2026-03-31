@@ -10,10 +10,11 @@ script = ExtResource("1")
 
 [node name="Sprite2D" type="ColorRect" parent="." unique_id=7104176]
 custom_minimum_size = Vector2(2, 2)
-offset_right = 22.0
-offset_bottom = 19.0
+offset_left = -11.0
+offset_top = -10.0
+offset_right = 11.0
+offset_bottom = 9.0
 color = Color(0.6077268, 0.48032236, 0.9978067, 1)
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="." unique_id=1574968897]
-position = Vector2(11, 9.375)
 shape = SubResource("1")

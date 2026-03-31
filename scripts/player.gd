@@ -1,5 +1,7 @@
 extends CharacterBody2D
 
+signal health_changed(new_health)
+
 const SPEED = 400.0
 const BULLET_SPEED = 800.0
 const BULLET_SCENE = preload("res://scenes/bullet.tscn")
@@ -103,6 +105,7 @@ func take_damage():
 	health -= 1
 	invulnerable = true
 	invulnerability_timer = INVULNERABILITY_DURATION
+	health_changed.emit(health)
 	
 	if health <= 0:
 		_die()
