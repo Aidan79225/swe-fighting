@@ -1,10 +1,13 @@
-[gd_scene load_steps=3 format=3 uid="uid://c3kxwv7z1md5p"]
+[gd_scene load_steps=4 format=3 uid="uid://c3kxwv7z1md5p"]
 
 [ext_resource type="PackedScene" uid="uid://b8qxvf5y2rnry" path="res://player.tscn" id="1"]
 [ext_resource type="Script" path="res://main.gd" id="2"]
+[ext_resource type="PackedScene" uid="uid://bxq7kmh2mdyw3" path="res://scenes/ui/shop.tscn" id="3"]
 
 [node name="Main" type="Node2D"]
 script = ExtResource("2")
 
 [node name="Player" parent="." instance=ExtResource("1")]
 position = Vector2(160, 90)
+
+[node name="Shop" parent="." instance=ExtResource("3")]

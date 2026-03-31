@@ -14,6 +14,7 @@ var is_invincible: bool = false
 var invincible_timer: float = 0.0
 
 func _ready():
+	add_to_group("player")
 	current_health = max_health
 	health_changed.emit(current_health, max_health)
 
