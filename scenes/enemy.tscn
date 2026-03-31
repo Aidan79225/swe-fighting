@@ -3,7 +3,7 @@
 [ext_resource type="Script" uid="uid://5qq44q2qii6c" path="res://scripts/enemy.gd" id="1"]
 
 [sub_resource type="RectangleShape2D" id="1"]
-size = Vector2(22, 19.25)
+size = Vector2(22, 19)
 
 [node name="Enemy" type="CharacterBody2D" unique_id=1768880294]
 script = ExtResource("1")
@@ -17,4 +17,5 @@ offset_bottom = 9.0
 color = Color(0.6077268, 0.48032236, 0.9978067, 1)
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="." unique_id=1574968897]
+position = Vector2(0, -0.5)
 shape = SubResource("1")

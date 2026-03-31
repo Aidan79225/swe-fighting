@@ -2,19 +2,18 @@
 
 [ext_resource type="PackedScene" uid="uid://cb0xdplfmyx41" path="res://scenes/player.tscn" id="1"]
 [ext_resource type="Script" uid="uid://c5yym74hvumew" path="res://scripts/game_manager.gd" id="2"]
-[ext_resource type="Script" uid="uid://health_ui_script" path="res://scripts/health_ui.gd" id="3"]
+[ext_resource type="Script" uid="uid://doykqiilyy2x6" path="res://scripts/health_ui.gd" id="3"]
 
 [node name="Main" type="Node2D" unique_id=1427740367]
 
 [node name="Player" parent="." unique_id=1868594151 instance=ExtResource("1")]
-position = Vector2(40, 48)
+position = Vector2(21, 108)
 
 [node name="GameManager" type="Node" parent="." unique_id=1212914514]
 script = ExtResource("2")
 
-[node name="HealthUI" type="HBoxContainer" parent="."]
-offset_left = 20.0
-offset_top = 20.0
-offset_right = 140.0
-offset_bottom = 60.0
+[node name="HealthUI" type="HBoxContainer" parent="." unique_id=158625837]
+offset_left = 1.0
+offset_right = 121.0
+offset_bottom = 40.0
 script = ExtResource("3")
