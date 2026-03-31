@@ -35,7 +35,7 @@ func _handle_movement():
 		velocity.x = 1
 	
 	velocity = velocity.normalized() * speed
-	position += velocity * get_delta()
+	position += velocity * delta
 
 func _handle_shooting():
 	if Input.is_action_pressed("shoot"):
