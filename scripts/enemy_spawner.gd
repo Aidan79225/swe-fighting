@@ -18,6 +18,9 @@ var enemy_scenes = {
 	"shadow": preload("res://scenes/enemies/grunt.tscn")
 }
 
+func _ready():
+	add_to_group("enemy_spawner")
+
 func _process(delta):
 	timer += delta
 	if timer >= spawn_interval:

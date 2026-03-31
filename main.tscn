@@ -1,10 +1,13 @@
-[gd_scene load_steps=6 format=3 uid="uid://c3kxwv7z1md5p"]
+[gd_scene load_steps=10 format=3 uid="uid://c3kxwv7z1md5p"]
 
 [ext_resource type="PackedScene" uid="uid://b8qxvf5y2rnry" path="res://player.tscn" id="1"]
-[ext_resource type="Script" path="res://main.gd" id="2"]
+[ext_resource type="Script" path="res://scripts/game_controller.gd" id="2"]
 [ext_resource type="PackedScene" uid="uid://bxq7kmh2mdyw3" path="res://scenes/ui/shop.tscn" id="3"]
 [ext_resource type="PackedScene" uid="uid://bhud123" path="res://scenes/ui/hud.tscn" id="4"]
 [ext_resource type="PackedScene" uid="uid://bgameover123" path="res://scenes/ui/game_over.tscn" id="5"]
+[ext_resource type="Script" path="res://scripts/level_controller.gd" id="6"]
+[ext_resource type="Script" path="res://scripts/projectile_pool.gd" id="7"]
+[ext_resource type="Script" path="res://scripts/enemy_spawner.gd" id="8"]
 
 [node name="Main" type="Node2D"]
 script = ExtResource("2")
@@ -17,3 +20,11 @@ position = Vector2(160, 90)
 [node name="HUD" parent="." instance=ExtResource("4")]
 
 [node name="GameOverScreen" parent="." instance=ExtResource("5")]
+
+[node name="LevelController" type="Node" parent="."]
+
+[node name="ProjectilePool" type="Node" parent="."]
+script = ExtResource("7")
+
+[node name="EnemySpawner" type="Node" parent="."]
+script = ExtResource("8")
