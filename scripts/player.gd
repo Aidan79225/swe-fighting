@@ -14,9 +14,16 @@ var is_dashing = false
 var dash_cooldown_timer = 0.0
 var dash_direction = Vector2.RIGHT
 
+const MAX_HEALTH = 3
+var health = MAX_HEALTH
+var invulnerable = false
+const INVULNERABILITY_DURATION = 1.5
+var invulnerability_timer = 0.0
+
 func _ready():
 	position = Vector2(200, 300)
 	dash_cooldown_timer = 0.0
+	add_to_group("player")
 
 func _physics_process(delta):
 	if is_dashing:
@@ -25,6 +32,11 @@ func _physics_process(delta):
 		_process_normal_movement(delta)
 	
 	_process_cooldown(delta)
+	
+	if invulnerable:
+		invulnerability_timer -= delta
+		if invulnerability_timer <= 0:
+			invulnerable = false
 
 func _process_normal_movement(delta):
 	var direction = Input.get_vector("ui_left", "ui_right", "ui_up", "ui_down")
@@ -83,3 +95,20 @@ func shoot():
 	bullet.position = position + Vector2(30, 0)
 	bullet.velocity = Vector2(BULLET_SPEED, 0)
 	get_parent().add_child(bullet)
+
+func take_damage():
+	if invulnerable:
+		return
+	
+	health -= 1
+	invulnerable = true
+	invulnerability_timer = INVULNERABILITY_DURATION
+	
+	if health <= 0:
+		_die()
+
+func _die():
+	var game_manager = get_tree().get_first_node_in_group("game_manager")
+	if game_manager:
+		game_manager.game_over()
+	queue_free()

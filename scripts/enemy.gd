@@ -1,0 +1,46 @@
+extends CharacterBody2D
+
+const SPEED = 150.0
+const ENEMY_BULLET_SCENE = preload("res://scenes/enemy_bullet.tscn")
+const SHOOT_INTERVAL_MIN = 1.0
+const SHOOT_INTERVAL_MAX = 3.0
+
+var shoot_timer = 0.0
+var next_shoot_time = 2.0
+
+func _ready():
+	_reset_shoot_timer()
+	add_to_group("enemy")
+
+func _physics_process(delta):
+	velocity = Vector2(-SPEED, 0)
+	move_and_slide()
+	
+	var player = get_tree().get_first_node_in_group("player")
+	if player:
+		var distance = position.distance_to(player.position)
+		if distance < 40:
+			player.take_damage()
+			queue_free()
+	
+	var viewport_rect = get_viewport_rect()
+	if position.x < -50:
+		queue_free()
+	
+	shoot_timer += delta
+	if shoot_timer >= next_shoot_time:
+		shoot()
+		_reset_shoot_timer()
+
+func _reset_shoot_timer():
+	shoot_timer = 0.0
+	next_shoot_time = randf_range(SHOOT_INTERVAL_MIN, SHOOT_INTERVAL_MAX)
+
+func shoot():
+	var player = get_tree().get_first_node_in_group("player")
+	if player:
+		var bullet = ENEMY_BULLET_SCENE.instantiate()
+		bullet.position = position
+		var direction = (player.position - position).normalized()
+		bullet.velocity = direction
+		get_parent().add_child(bullet)
