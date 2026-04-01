@@ -18,12 +18,13 @@ const JUMP_HEIGHT = 150.0
 const BOUNDARY_Y = 360  # Half of screen (720/2)
 
 const JUMP_COOLDOWN = 0.5
+const SWING_COOLDOWN = 0.3
 
 var shoot_direction = Vector2(1, 0)
-var is_shooting = false
 var is_dashing = false
 var dash_cooldown_timer = 0.0
 var dash_direction = Vector2.RIGHT
+var swing_cooldown_timer = 0.0
 
 const MAX_HEALTH = 100
 var health = MAX_HEALTH
@@ -43,6 +44,8 @@ var z_height = 0  # Z軸高度 (0 = 地面)
 var jump_timer = 0.0
 var jump_phase = 0  # 0=ground, 1=up, 2=peak, 3=down
 
+var swing_pressed = false
+
 @onready var sprite = $Sprite2D
 @onready var shadow = $Shadow
 
@@ -50,6 +53,7 @@ func _ready():
 	position = Vector2(200, 300)
 	dash_cooldown_timer = 0.0
 	jump_cooldown_timer = 0.0
+	swing_cooldown_timer = 0.0
 	add_to_group("player")
 	if sprite:
 		base_scale = sprite.scale
@@ -71,6 +75,10 @@ func _physics_process(delta):
 	_process_jump_movement(delta)
 	_update_z_index()
 	
+	if swing_pressed and not is_swinging and swing_cooldown_timer <= 0:
+		perform_swing()
+		swing_pressed = false
+	
 	if is_jumping:
 		_clamp_to_screen(true)
 	else:
@@ -80,9 +88,6 @@ func _physics_process(delta):
 		invulnerability_timer -= delta
 		if invulnerability_timer <= 0:
 			invulnerable = false
-	
-	if is_shooting and not is_swinging:
-		perform_swing()
 
 func _process_dash(delta):
 	var direction = Input.get_vector("ui_left", "ui_right", "ui_up", "ui_down")
@@ -96,6 +101,8 @@ func _process_dash(delta):
 func _process_cooldown(delta):
 	if dash_cooldown_timer > 0:
 		dash_cooldown_timer -= delta
+	if swing_cooldown_timer > 0:
+		swing_cooldown_timer -= delta
 
 func _process_jump_cooldown(delta):
 	if jump_cooldown_timer > 0:
@@ -168,11 +175,9 @@ func _update_z_index():
 	if shadow:
 		shadow.modulate.a = 0.3 - (z_height / JUMP_HEIGHT) * 0.2
 
-func _input(event):
-	if event.is_action_pressed("ui_accept") or event.is_action_pressed("shoot"):
-		is_shooting = true
-	if event.is_action_released("ui_accept") or event.is_action_released("shoot"):
-		is_shooting = false
+func _unhandled_input(event):
+	if event.is_action_pressed("shoot") or event.is_action_pressed("ui_accept"):
+		swing_pressed = true
 	
 	if event.is_action_pressed("dash") and not is_dashing and dash_cooldown_timer <= 0:
 		_start_dash()
@@ -202,6 +207,7 @@ func _do_jump():
 
 func perform_swing():
 	is_swinging = true
+	swing_cooldown_timer = SWING_COOLDOWN
 	
 	# Use current input direction, or fall back to dash_direction
 	var input_dir = Input.get_vector("ui_left", "ui_right", "ui_up", "ui_down")
@@ -278,6 +284,7 @@ func take_damage(damage_amount: int = 10):
 	invulnerable = true
 	invulnerability_timer = INVULNERABILITY_DURATION
 	health_changed.emit(health)
+	_hitstop()
 	
 	if health <= 0:
 		_die()

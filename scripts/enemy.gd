@@ -6,6 +6,8 @@ const ENEMY_BULLET_SCENE = preload("res://scenes/enemy_bullet.tscn")
 const SHOOT_INTERVAL_MIN = 1.0
 const SHOOT_INTERVAL_MAX = 3.0
 const AI_DECISION_INTERVAL = 1.0
+const BOUNDARY_Y = 360
+const ENEMY_MARGIN = 80
 
 var health = MAX_HEALTH
 var shoot_timer = 0.0
@@ -36,6 +38,8 @@ func _physics_process(delta: float):
 		velocity = Vector2.ZERO
 	
 	move_and_slide()
+	
+	_clamp_to_floor()
 	
 	z_index = int(position.y)
 	
@@ -89,3 +93,9 @@ func take_damage(damage: int = 1):
 		if game_manager:
 			game_manager.add_score(10)
 		queue_free()
+
+func _clamp_to_floor():
+	var viewport_rect = get_viewport_rect()
+	var ui_height = 150
+	var max_y = viewport_rect.size.y - ENEMY_MARGIN - ui_height
+	position.y = clamp(position.y, BOUNDARY_Y, max_y)

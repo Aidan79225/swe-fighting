@@ -26,7 +26,9 @@ func spawn_enemy():
 	var spawn_x = viewport_rect.size.x + 50
 	var margin = 80
 	var ui_height = 150
-	var spawn_y = randf_range(margin, viewport_rect.size.y - margin - ui_height)
+	var boundary_y = 360
+	var max_y = viewport_rect.size.y - margin - ui_height
+	var spawn_y = randf_range(boundary_y, max_y)
 	
 	var enemy = ENEMY_SCENE.instantiate()
 	enemy.position = Vector2(spawn_x, spawn_y)
