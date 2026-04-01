@@ -5,10 +5,13 @@ const MAX_HEALTH = 10
 const ENEMY_BULLET_SCENE = preload("res://scenes/enemy_bullet.tscn")
 const SHOOT_INTERVAL_MIN = 1.0
 const SHOOT_INTERVAL_MAX = 3.0
+const AI_DECISION_INTERVAL = 1.0
 
 var health = MAX_HEALTH
 var shoot_timer = 0.0
 var next_shoot_time = 2.0
+var ai_decision_timer = 0.0
+var should_move_toward_player = false
 
 @onready var health_bar: ProgressBar = $HealthBar
 
@@ -19,8 +22,19 @@ func _ready():
 		health_bar.max_value = MAX_HEALTH
 		health_bar.value = health
 
-func _physics_process(delta):
-	velocity = Vector2(-SPEED, 0)
+func _physics_process(delta: float):
+	_ai_decision(delta)
+	
+	if should_move_toward_player:
+		var player = get_tree().get_first_node_in_group("player")
+		if player:
+			var direction = (player.position - position).normalized()
+			velocity = direction * SPEED
+		else:
+			velocity = Vector2.ZERO
+	else:
+		velocity = Vector2.ZERO
+	
 	move_and_slide()
 	
 	z_index = int(position.y)
@@ -40,6 +54,12 @@ func _physics_process(delta):
 	if shoot_timer >= next_shoot_time:
 		shoot()
 		_reset_shoot_timer()
+
+func _ai_decision(delta: float):
+	ai_decision_timer += delta
+	if ai_decision_timer >= AI_DECISION_INTERVAL:
+		ai_decision_timer = 0.0
+		should_move_toward_player = randf() < 0.5
 
 func _reset_shoot_timer():
 	shoot_timer = 0.0

@@ -36,7 +36,10 @@ var is_jumping = false
 var jump_cooldown_timer = 0.0
 var base_scale = Vector2(1, 1)
 var jump_scale = Vector2(1.3, 1.3)
-var z_offset = 0
+var z_height = 0  # Z軸高度 (0 = 地面)
+
+var jump_timer = 0.0
+var jump_phase = 0  # 0=ground, 1=up, 2=peak, 3=down
 
 @onready var sprite = $Sprite2D
 
@@ -83,6 +86,8 @@ func _process_normal_movement(delta):
 
 func _process_dash(delta):
 	velocity = dash_direction * SPEED * DASH_SPEED_MULTIPLIER
+	if is_jumping:
+		velocity.y = 0
 	move_and_slide()
 	_clamp_to_screen()
 
@@ -94,19 +99,42 @@ func _process_jump_cooldown(delta):
 	if jump_cooldown_timer > 0:
 		jump_cooldown_timer -= delta
 
-func _process_jump_movement(delta):
-	if is_jumping:
-		pass
-
-func _update_z_index():
-	z_index = int(position.y) + z_offset
-
 func _clamp_to_screen():
 	var viewport_rect = get_viewport_rect()
 	var margin = 50
 	var ui_height = 150
 	position.x = clamp(position.x, margin, viewport_rect.size.x - margin)
 	position.y = clamp(position.y, margin, viewport_rect.size.y - margin - ui_height)
+
+func _process_jump_movement(delta):
+	if not is_jumping:
+		return
+	
+	jump_timer += delta
+	
+	if jump_phase == 1:  # going up
+		if jump_timer >= JUMP_UP_DURATION:
+			jump_timer = 0
+			jump_phase = 2
+		z_height = JUMP_HEIGHT * (jump_timer / JUMP_UP_DURATION)
+	elif jump_phase == 2:  # peak
+		if jump_timer >= JUMP_PEAK_DURATION:
+			jump_timer = 0
+			jump_phase = 3
+		z_height = JUMP_HEIGHT
+	elif jump_phase == 3:  # going down
+		if jump_timer >= JUMP_DOWN_DURATION:
+			is_jumping = false
+			z_height = 0
+			jump_phase = 0
+			jump_timer = 0
+		else:
+			z_height = JUMP_HEIGHT * (1.0 - (jump_timer / JUMP_DOWN_DURATION))
+	
+	_update_z_index()
+
+func _update_z_index():
+	z_index = int(position.y) + int(z_height)
 
 func _input(event):
 	if event.is_action_pressed("ui_accept") or event.is_action_pressed("shoot"):
@@ -135,10 +163,10 @@ func _start_dash():
 
 func _do_jump():
 	is_jumping = true
-	jump_cooldown_timer = 0.5
-	z_offset = 1000
-	
-	var start_y = position.y
+	jump_cooldown_timer = JUMP_COOLDOWN
+	jump_timer = 0
+	jump_phase = 1
+	z_height = 0
 	
 	if sprite:
 		var tween = create_tween()
@@ -147,17 +175,6 @@ func _do_jump():
 		tween.tween_property(sprite, "scale", jump_scale, JUMP_UP_DURATION / 2.0)
 		tween.tween_interval(JUMP_PEAK_DURATION)
 		tween.tween_property(sprite, "scale", base_scale, JUMP_DOWN_DURATION / 2.0)
-	
-	var jump_tween = create_tween()
-	jump_tween.set_ease(Tween.EASE_OUT)
-	jump_tween.set_trans(Tween.TRANS_SINE)
-	jump_tween.tween_property(self, "position:y", start_y - JUMP_HEIGHT, JUMP_UP_DURATION)
-	jump_tween.tween_interval(JUMP_PEAK_DURATION)
-	jump_tween.tween_property(self, "position:y", start_y, JUMP_DOWN_DURATION)
-	
-	await jump_tween.finished
-	z_offset = 0
-	is_jumping = false
 
 func perform_swing():
 	is_swinging = true
