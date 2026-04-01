@@ -16,7 +16,7 @@ var is_dashing = false
 var dash_cooldown_timer = 0.0
 var dash_direction = Vector2.RIGHT
 
-const MAX_HEALTH = 3
+const MAX_HEALTH = 100
 var health = MAX_HEALTH
 var invulnerable = false
 const INVULNERABILITY_DURATION = 1.5
@@ -98,11 +98,11 @@ func shoot():
 	bullet.velocity = Vector2(BULLET_SPEED, 0)
 	get_parent().add_child(bullet)
 
-func take_damage():
+func take_damage(damage_amount: int = 10):
 	if invulnerable:
 		return
 	
-	health -= 1
+	health -= damage_amount
 	invulnerable = true
 	invulnerability_timer = INVULNERABILITY_DURATION
 	health_changed.emit(health)

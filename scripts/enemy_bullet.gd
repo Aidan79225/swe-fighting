@@ -11,7 +11,7 @@ func _physics_process(delta):
 	if player:
 		var distance = position.distance_to(player.position)
 		if distance < 20:
-			player.take_damage()
+			player.take_damage(10)
 			queue_free()
 			return
 	
