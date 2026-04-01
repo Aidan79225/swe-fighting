@@ -1,10 +1,12 @@
 extends CharacterBody2D
 
 const SPEED = 150.0
+const MAX_HEALTH = 10
 const ENEMY_BULLET_SCENE = preload("res://scenes/enemy_bullet.tscn")
 const SHOOT_INTERVAL_MIN = 1.0
 const SHOOT_INTERVAL_MAX = 3.0
 
+var health = MAX_HEALTH
 var shoot_timer = 0.0
 var next_shoot_time = 2.0
 
@@ -44,3 +46,11 @@ func shoot():
 		var direction = (player.position - position).normalized()
 		bullet.velocity = direction
 		get_parent().add_child(bullet)
+
+func take_damage(damage: int = 1):
+	health -= damage
+	if health <= 0:
+		var game_manager = get_tree().get_first_node_in_group("game_manager")
+		if game_manager:
+			game_manager.add_score(10)
+		queue_free()
