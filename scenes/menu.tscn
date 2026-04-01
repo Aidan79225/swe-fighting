@@ -1,0 +1,95 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/menu.gd" id="1"]
+
+[node name="Menu" type="Control"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("1")
+
+[node name="Background" type="ColorRect" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0.1, 0.1, 0.15, 1)
+
+[node name="LeftPanel" type="Panel" parent="."]
+layout_mode = 1
+anchors_preset = 9
+anchor_bottom = 1.0
+offset_right = 640.0
+grow_horizontal = 2
+grow_vertical = 0
+
+[node name="TitleLabel" type="Label" parent="LeftPanel"]
+layout_mode = 1
+anchors_preset = 5
+anchor_left = 0.5
+anchor_right = 0.5
+offset_left = -150.0
+offset_top = 100.0
+offset_right = 150.0
+offset_bottom = 150.0
+grow_horizontal = 2
+text = "Tyrian-like
+射擊遊戲"
+horizontal_alignment = 1
+
+[node name="AirplaneContainer" type="Node2D" parent="LeftPanel"]
+position = Vector2(320, 360)
+
+[node name="Sprite2D" type="ColorRect" parent="LeftPanel/AirplaneContainer"]
+custom_minimum_size = Vector2(40, 30)
+offset_left = -21.0
+offset_top = -16.0
+offset_right = 19.0
+offset_bottom = 14.0
+color = Color(0.3, 0.7, 1, 1)
+
+[node name="RightPanel" type="Panel" parent="."]
+layout_mode = 1
+anchors_preset = 11
+anchor_left = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = -640.0
+grow_horizontal = 0
+grow_vertical = 0
+
+[node name="MenuOptions" type="VBoxContainer" parent="RightPanel"]
+layout_mode = 1
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -100.0
+offset_top = -100.0
+offset_right = 100.0
+offset_bottom = 100.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="TitleLabel" type="Label" parent="RightPanel/MenuOptions"]
+layout_mode = 2
+text = "選單"
+horizontal_alignment = 1
+
+[node name="StartButton" type="Button" parent="RightPanel/MenuOptions"]
+layout_mode = 2
+text = "開始遊戲"
+
+[node name="WeaponButton" type="Button" parent="RightPanel/MenuOptions"]
+layout_mode = 2
+text = "調整武器"
+
+[node name="ExitButton" type="Button" parent="RightPanel/MenuOptions"]
+layout_mode = 2
+text = "結束"
