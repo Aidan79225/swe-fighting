@@ -248,6 +248,7 @@ func perform_swing():
 	
 	if hit_enemies.size() > 0:
 		_hitstop()
+		_screen_shake()
 	
 	queue_redraw()
 	
@@ -256,8 +257,18 @@ func perform_swing():
 	queue_redraw()
 
 func _hitstop():
-	for i in range(10):
+	for i in range(15):
 		await get_tree().physics_frame
+
+func _screen_shake():
+	var main = get_tree().root.get_node("Main")
+	if main:
+		var original_pos = main.position
+		for i in range(8):
+			var offset = Vector2(randf_range(-5, 5), randf_range(-5, 5))
+			main.position = original_pos + offset
+			await get_tree().create_timer(0.02).timeout
+		main.position = original_pos
 
 func _draw():
 	if is_swinging:
@@ -285,6 +296,7 @@ func take_damage(damage_amount: int = 10):
 	invulnerability_timer = INVULNERABILITY_DURATION
 	health_changed.emit(health)
 	_hitstop()
+	_screen_shake()
 	
 	if health <= 0:
 		_die()

@@ -8,12 +8,15 @@ const SHOOT_INTERVAL_MAX = 3.0
 const AI_DECISION_INTERVAL = 1.0
 const BOUNDARY_Y = 360
 const ENEMY_MARGIN = 80
+const KNOCKBACK_FORCE = 200.0
+const KNOCKBACK_DECEL = 500.0
 
 var health = MAX_HEALTH
 var shoot_timer = 0.0
 var next_shoot_time = 2.0
 var ai_decision_timer = 0.0
 var should_move_toward_player = false
+var knockback_velocity = Vector2.ZERO
 
 @onready var health_bar: ProgressBar = $HealthBar
 
@@ -25,9 +28,15 @@ func _ready():
 		health_bar.value = health
 
 func _physics_process(delta: float):
+	# Apply knockback deceleration
+	if knockback_velocity.length() > 0:
+		knockback_velocity = knockback_velocity.move_toward(Vector2.ZERO, KNOCKBACK_DECEL * delta)
+		if knockback_velocity.length() < 10:
+			knockback_velocity = Vector2.ZERO
+	
 	_ai_decision(delta)
 	
-	if should_move_toward_player:
+	if should_move_toward_player and knockback_velocity.length() == 0:
 		var player = get_tree().get_first_node_in_group("player")
 		if player:
 			var direction = (player.position - position).normalized()
@@ -36,6 +45,9 @@ func _physics_process(delta: float):
 			velocity = Vector2.ZERO
 	else:
 		velocity = Vector2.ZERO
+	
+	# Apply knockback
+	position += knockback_velocity * delta
 	
 	move_and_slide()
 	
@@ -88,6 +100,13 @@ func take_damage(damage: int = 1):
 	health -= damage
 	if health_bar:
 		health_bar.value = health
+	
+	# Apply knockback away from player
+	var player = get_tree().get_first_node_in_group("player")
+	if player:
+		var knockback_dir = (position - player.position).normalized()
+		knockback_velocity = knockback_dir * KNOCKBACK_FORCE
+	
 	if health <= 0:
 		var game_manager = get_tree().get_first_node_in_group("game_manager")
 		if game_manager:
