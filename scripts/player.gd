@@ -3,12 +3,13 @@ extends CharacterBody2D
 signal health_changed(new_health)
 
 const SPEED = 400.0
-const BULLET_SPEED = 800.0
-const BULLET_SCENE = preload("res://scenes/bullet.tscn")
-
 const DASH_SPEED_MULTIPLIER = 2.5
 const DASH_DURATION = 0.2
 const DASH_COOLDOWN = 2.0
+
+const SWING_DAMAGE = 5
+const SWING_RANGE = 100.0
+const SWING_ANGLE = 90.0
 
 var shoot_direction = Vector2(1, 0)
 var is_shooting = false
@@ -21,6 +22,10 @@ var health = MAX_HEALTH
 var invulnerable = false
 const INVULNERABILITY_DURATION = 1.5
 var invulnerability_timer = 0.0
+
+var is_swinging = false
+
+@onready var swing_visual: Node2D = $SwingVisual
 
 func _ready():
 	position = Vector2(200, 300)
@@ -45,14 +50,16 @@ func _process_normal_movement(delta):
 	
 	if direction != Vector2.ZERO:
 		dash_direction = direction
+	else:
+		dash_direction = dash_direction.normalized()
 	
 	velocity = direction * SPEED
 	move_and_slide()
 	
 	_clamp_to_screen()
 	
-	if is_shooting:
-		shoot()
+	if is_shooting and not is_swinging:
+		perform_swing()
 
 func _process_dash(delta):
 	velocity = dash_direction * SPEED * DASH_SPEED_MULTIPLIER
@@ -92,11 +99,45 @@ func _start_dash():
 	await get_tree().create_timer(DASH_DURATION).timeout
 	is_dashing = false
 
-func shoot():
-	var bullet = BULLET_SCENE.instantiate()
-	bullet.position = position + Vector2(30, 0)
-	bullet.velocity = Vector2(BULLET_SPEED, 0)
-	get_parent().add_child(bullet)
+func perform_swing():
+	is_swinging = true
+	
+	var enemies = get_tree().get_nodes_in_group("enemy")
+	for enemy in enemies:
+		var to_enemy = enemy.position - position
+		var distance = to_enemy.length()
+		
+		if distance > SWING_RANGE:
+			continue
+		
+		var angle_to_enemy = dash_direction.normalized().angle_to(to_enemy.normalized())
+		var half_angle = deg_to_rad(SWING_ANGLE / 2.0)
+		
+		if abs(angle_to_enemy) <= half_angle:
+			enemy.take_damage(SWING_DAMAGE)
+	
+	queue_redraw()
+	
+	await get_tree().create_timer(0.15).timeout
+	is_swinging = false
+	queue_redraw()
+
+func _draw():
+	if is_swinging:
+		var arc_points = 32
+		var dir = dash_direction.normalized()
+		var start_angle = dir.angle() - deg_to_rad(SWING_ANGLE / 2.0)
+		var end_angle = dir.angle() + deg_to_rad(SWING_ANGLE / 2.0)
+		
+		var points = PackedVector2Array()
+		points.append(Vector2.ZERO)
+		
+		for i in range(arc_points + 1):
+			var angle = lerp(start_angle, end_angle, float(i) / arc_points)
+			var point = Vector2(cos(angle), sin(angle)) * SWING_RANGE
+			points.append(point)
+		
+		draw_colored_polygon(points, Color(1, 1, 0.5, 0.5))
 
 func take_damage(damage_amount: int = 10):
 	if invulnerable:
