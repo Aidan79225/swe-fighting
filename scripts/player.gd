@@ -8,13 +8,14 @@ const DASH_DURATION = 0.2
 const DASH_COOLDOWN = 2.0
 
 const SWING_DAMAGE = 5
-const SWING_RANGE = 100.0
+const SWING_RANGE = 200.0
 const SWING_ANGLE = 90.0
 
 const JUMP_UP_DURATION = 0.3
 const JUMP_PEAK_DURATION = 0.1
 const JUMP_DOWN_DURATION = 0.3
 const JUMP_HEIGHT = 150.0
+const BOUNDARY_Y = 360  # Half of screen (720/2)
 
 const JUMP_COOLDOWN = 0.5
 
@@ -31,6 +32,7 @@ const INVULNERABILITY_DURATION = 1.5
 var invulnerability_timer = 0.0
 
 var is_swinging = false
+var swing_direction = Vector2.RIGHT
 
 var is_jumping = false
 var jump_cooldown_timer = 0.0
@@ -42,6 +44,7 @@ var jump_timer = 0.0
 var jump_phase = 0  # 0=ground, 1=up, 2=peak, 3=down
 
 @onready var sprite = $Sprite2D
+@onready var shadow = $Shadow
 
 func _ready():
 	position = Vector2(200, 300)
@@ -56,39 +59,38 @@ func _physics_process(delta):
 	if is_dashing:
 		_process_dash(delta)
 	else:
-		_process_normal_movement(delta)
+		velocity = Input.get_vector("ui_left", "ui_right", "ui_up", "ui_down") * SPEED
+		
+		if is_jumping:
+			velocity.y = 0
+		
+		position += velocity * delta
 	
 	_process_cooldown(delta)
 	_process_jump_cooldown(delta)
 	_process_jump_movement(delta)
 	_update_z_index()
 	
+	if is_jumping:
+		_clamp_to_screen(true)
+	else:
+		_clamp_to_screen(false)
+	
 	if invulnerable:
 		invulnerability_timer -= delta
 		if invulnerability_timer <= 0:
 			invulnerable = false
-
-func _process_normal_movement(delta):
-	var direction = Input.get_vector("ui_left", "ui_right", "ui_up", "ui_down")
-	
-	if direction != Vector2.ZERO:
-		dash_direction = direction
-	else:
-		dash_direction = dash_direction.normalized()
-	
-	velocity = direction * SPEED
-	move_and_slide()
-	
-	_clamp_to_screen()
 	
 	if is_shooting and not is_swinging:
 		perform_swing()
 
 func _process_dash(delta):
-	velocity = dash_direction * SPEED * DASH_SPEED_MULTIPLIER
+	var direction = Input.get_vector("ui_left", "ui_right", "ui_up", "ui_down")
+	if direction != Vector2.ZERO:
+		dash_direction = direction
+	position += dash_direction.normalized() * SPEED * DASH_SPEED_MULTIPLIER * delta
 	if is_jumping:
-		velocity.y = 0
-	move_and_slide()
+		_process_jump_movement(delta)
 	_clamp_to_screen()
 
 func _process_cooldown(delta):
@@ -99,24 +101,39 @@ func _process_jump_cooldown(delta):
 	if jump_cooldown_timer > 0:
 		jump_cooldown_timer -= delta
 
-func _clamp_to_screen():
+func _clamp_to_screen(allow_boundary_cross: bool = false):
 	var viewport_rect = get_viewport_rect()
 	var margin = 50
 	var ui_height = 150
+	var min_y = margin
+	var max_y = viewport_rect.size.y - margin - ui_height
+	
+	if allow_boundary_cross:
+		position.y = clamp(position.y, min_y, max_y)
+	else:
+		position.y = clamp(position.y, BOUNDARY_Y, max_y)
+	
+	_clamp_to_screen_x()
+
+func _clamp_to_screen_x():
+	var viewport_rect = get_viewport_rect()
+	var margin = 50
 	position.x = clamp(position.x, margin, viewport_rect.size.x - margin)
-	position.y = clamp(position.y, margin, viewport_rect.size.y - margin - ui_height)
 
 func _process_jump_movement(delta):
 	if not is_jumping:
 		return
 	
 	jump_timer += delta
+	var movement_this_frame = 0.0
 	
 	if jump_phase == 1:  # going up
 		if jump_timer >= JUMP_UP_DURATION:
 			jump_timer = 0
 			jump_phase = 2
 		z_height = JUMP_HEIGHT * (jump_timer / JUMP_UP_DURATION)
+		movement_this_frame = JUMP_HEIGHT * delta / JUMP_UP_DURATION
+		position.y -= movement_this_frame
 	elif jump_phase == 2:  # peak
 		if jump_timer >= JUMP_PEAK_DURATION:
 			jump_timer = 0
@@ -128,13 +145,28 @@ func _process_jump_movement(delta):
 			z_height = 0
 			jump_phase = 0
 			jump_timer = 0
+			# Reset to ground level (below boundary)
+			if position.y < BOUNDARY_Y:
+				position.y = BOUNDARY_Y
 		else:
 			z_height = JUMP_HEIGHT * (1.0 - (jump_timer / JUMP_DOWN_DURATION))
+			movement_this_frame = JUMP_HEIGHT * delta / JUMP_DOWN_DURATION
+			position.y += movement_this_frame
+	
+	# Only clamp X during jump, allow Y movement
+	_clamp_to_screen_x()
 	
 	_update_z_index()
 
 func _update_z_index():
 	z_index = int(position.y) + int(z_height)
+	
+	if sprite:
+		var height_scale = 1.0 + (z_height / JUMP_HEIGHT) * 0.3
+		sprite.scale = base_scale * height_scale
+	
+	if shadow:
+		shadow.modulate.a = 0.3 - (z_height / JUMP_HEIGHT) * 0.2
 
 func _input(event):
 	if event.is_action_pressed("ui_accept") or event.is_action_pressed("shoot"):
@@ -167,17 +199,15 @@ func _do_jump():
 	jump_timer = 0
 	jump_phase = 1
 	z_height = 0
-	
-	if sprite:
-		var tween = create_tween()
-		tween.set_ease(Tween.EASE_OUT)
-		tween.set_trans(Tween.TRANS_SINE)
-		tween.tween_property(sprite, "scale", jump_scale, JUMP_UP_DURATION / 2.0)
-		tween.tween_interval(JUMP_PEAK_DURATION)
-		tween.tween_property(sprite, "scale", base_scale, JUMP_DOWN_DURATION / 2.0)
 
 func perform_swing():
 	is_swinging = true
+	
+	# Use current input direction, or fall back to dash_direction
+	var input_dir = Input.get_vector("ui_left", "ui_right", "ui_up", "ui_down")
+	swing_direction = input_dir
+	if swing_direction == Vector2.ZERO:
+		swing_direction = dash_direction
 	
 	var hit_enemies = []
 	var enemies = get_tree().get_nodes_in_group("enemy")
@@ -188,12 +218,27 @@ func perform_swing():
 		if distance > SWING_RANGE:
 			continue
 		
-		var angle_to_enemy = dash_direction.normalized().angle_to(to_enemy.normalized())
+		var angle_to_enemy = swing_direction.normalized().angle_to(to_enemy.normalized())
 		var half_angle = deg_to_rad(SWING_ANGLE / 2.0)
 		
 		if abs(angle_to_enemy) <= half_angle:
 			enemy.take_damage(SWING_DAMAGE)
 			hit_enemies.append(enemy)
+	
+	# Also destroy enemy bullets in range
+	var bullets = get_tree().get_nodes_in_group("enemy_bullet")
+	for bullet in bullets:
+		var to_bullet = bullet.position - position
+		var distance = to_bullet.length()
+		
+		if distance > SWING_RANGE:
+			continue
+		
+		var angle_to_bullet = swing_direction.normalized().angle_to(to_bullet.normalized())
+		var half_angle = deg_to_rad(SWING_ANGLE / 2.0)
+		
+		if abs(angle_to_bullet) <= half_angle:
+			bullet.queue_free()
 	
 	if hit_enemies.size() > 0:
 		_hitstop()
@@ -211,7 +256,7 @@ func _hitstop():
 func _draw():
 	if is_swinging:
 		var arc_points = 32
-		var dir = dash_direction.normalized()
+		var dir = swing_direction.normalized()
 		var start_angle = dir.angle() - deg_to_rad(SWING_ANGLE / 2.0)
 		var end_angle = dir.angle() + deg_to_rad(SWING_ANGLE / 2.0)
 		
@@ -242,3 +287,6 @@ func _die():
 	if game_manager:
 		game_manager.game_over()
 	queue_free()
+
+func get_z_height():
+	return z_height
