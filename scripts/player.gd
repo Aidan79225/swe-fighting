@@ -11,6 +11,13 @@ const SWING_DAMAGE = 5
 const SWING_RANGE = 100.0
 const SWING_ANGLE = 90.0
 
+const JUMP_UP_DURATION = 0.4
+const JUMP_PEAK_DURATION = 0.1
+const JUMP_DOWN_DURATION = 0.4
+const JUMP_HEIGHT = 150.0
+
+const JUMP_COOLDOWN = 0.5
+
 var shoot_direction = Vector2(1, 0)
 var is_shooting = false
 var is_dashing = false
@@ -25,12 +32,20 @@ var invulnerability_timer = 0.0
 
 var is_swinging = false
 
-@onready var swing_visual: Node2D = $SwingVisual
+var is_jumping = false
+var jump_cooldown_timer = 0.0
+var base_scale = Vector2(1, 1)
+var jump_scale = Vector2(1.3, 1.3)
+
+@onready var sprite = $Sprite2D
 
 func _ready():
 	position = Vector2(200, 300)
 	dash_cooldown_timer = 0.0
+	jump_cooldown_timer = 0.0
 	add_to_group("player")
+	if sprite:
+		base_scale = sprite.scale
 
 func _physics_process(delta):
 	if is_dashing:
@@ -39,6 +54,8 @@ func _physics_process(delta):
 		_process_normal_movement(delta)
 	
 	_process_cooldown(delta)
+	_process_jump_cooldown(delta)
+	_process_jump_movement(delta)
 	
 	if invulnerable:
 		invulnerability_timer -= delta
@@ -70,6 +87,14 @@ func _process_cooldown(delta):
 	if dash_cooldown_timer > 0:
 		dash_cooldown_timer -= delta
 
+func _process_jump_cooldown(delta):
+	if jump_cooldown_timer > 0:
+		jump_cooldown_timer -= delta
+
+func _process_jump_movement(delta):
+	if is_jumping:
+		pass
+
 func _clamp_to_screen():
 	var viewport_rect = get_viewport_rect()
 	var margin = 50
@@ -85,6 +110,9 @@ func _input(event):
 	
 	if event.is_action_pressed("dash") and not is_dashing and dash_cooldown_timer <= 0:
 		_start_dash()
+	
+	if event.is_action_pressed("jump") and not is_jumping and jump_cooldown_timer <= 0:
+		_do_jump()
 
 func _start_dash():
 	is_dashing = true
@@ -98,6 +126,26 @@ func _start_dash():
 	
 	await get_tree().create_timer(DASH_DURATION).timeout
 	is_dashing = false
+
+func _do_jump():
+	is_jumping = true
+	jump_cooldown_timer = 0.5
+	
+	if sprite:
+		var tween = create_tween()
+		tween.set_ease(Tween.EASE_OUT)
+		tween.set_trans(Tween.TRANS_SINE)
+		tween.tween_property(sprite, "scale", jump_scale, JUMP_UP_DURATION / 2.0)
+		tween.tween_interval(JUMP_PEAK_DURATION)
+		tween.tween_property(sprite, "scale", base_scale, JUMP_DOWN_DURATION / 2.0)
+	
+	position.y -= JUMP_HEIGHT
+	
+	await get_tree().create_timer(JUMP_UP_DURATION + JUMP_PEAK_DURATION).timeout
+	position.y += JUMP_HEIGHT
+	
+	await get_tree().create_timer(JUMP_DOWN_DURATION).timeout
+	is_jumping = false
 
 func perform_swing():
 	is_swinging = true
