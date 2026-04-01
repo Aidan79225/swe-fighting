@@ -23,6 +23,8 @@ func _physics_process(delta):
 	velocity = Vector2(-SPEED, 0)
 	move_and_slide()
 	
+	z_index = int(position.y)
+	
 	var player = get_tree().get_first_node_in_group("player")
 	if player:
 		var distance = position.distance_to(player.position)

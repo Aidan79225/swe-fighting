@@ -11,9 +11,9 @@ const SWING_DAMAGE = 5
 const SWING_RANGE = 100.0
 const SWING_ANGLE = 90.0
 
-const JUMP_UP_DURATION = 0.4
+const JUMP_UP_DURATION = 0.3
 const JUMP_PEAK_DURATION = 0.1
-const JUMP_DOWN_DURATION = 0.4
+const JUMP_DOWN_DURATION = 0.3
 const JUMP_HEIGHT = 150.0
 
 const JUMP_COOLDOWN = 0.5
@@ -36,6 +36,7 @@ var is_jumping = false
 var jump_cooldown_timer = 0.0
 var base_scale = Vector2(1, 1)
 var jump_scale = Vector2(1.3, 1.3)
+var z_offset = 0
 
 @onready var sprite = $Sprite2D
 
@@ -46,6 +47,7 @@ func _ready():
 	add_to_group("player")
 	if sprite:
 		base_scale = sprite.scale
+	_update_z_index()
 
 func _physics_process(delta):
 	if is_dashing:
@@ -56,6 +58,7 @@ func _physics_process(delta):
 	_process_cooldown(delta)
 	_process_jump_cooldown(delta)
 	_process_jump_movement(delta)
+	_update_z_index()
 	
 	if invulnerable:
 		invulnerability_timer -= delta
@@ -95,6 +98,9 @@ func _process_jump_movement(delta):
 	if is_jumping:
 		pass
 
+func _update_z_index():
+	z_index = int(position.y) + z_offset
+
 func _clamp_to_screen():
 	var viewport_rect = get_viewport_rect()
 	var margin = 50
@@ -130,6 +136,9 @@ func _start_dash():
 func _do_jump():
 	is_jumping = true
 	jump_cooldown_timer = 0.5
+	z_offset = 1000
+	
+	var start_y = position.y
 	
 	if sprite:
 		var tween = create_tween()
@@ -139,12 +148,15 @@ func _do_jump():
 		tween.tween_interval(JUMP_PEAK_DURATION)
 		tween.tween_property(sprite, "scale", base_scale, JUMP_DOWN_DURATION / 2.0)
 	
-	position.y -= JUMP_HEIGHT
+	var jump_tween = create_tween()
+	jump_tween.set_ease(Tween.EASE_OUT)
+	jump_tween.set_trans(Tween.TRANS_SINE)
+	jump_tween.tween_property(self, "position:y", start_y - JUMP_HEIGHT, JUMP_UP_DURATION)
+	jump_tween.tween_interval(JUMP_PEAK_DURATION)
+	jump_tween.tween_property(self, "position:y", start_y, JUMP_DOWN_DURATION)
 	
-	await get_tree().create_timer(JUMP_UP_DURATION + JUMP_PEAK_DURATION).timeout
-	position.y += JUMP_HEIGHT
-	
-	await get_tree().create_timer(JUMP_DOWN_DURATION).timeout
+	await jump_tween.finished
+	z_offset = 0
 	is_jumping = false
 
 func perform_swing():
