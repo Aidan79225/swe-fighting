@@ -19,3 +19,11 @@ color = Color(0.6077268, 0.48032236, 0.9978067, 1)
 [node name="CollisionShape2D" type="CollisionShape2D" parent="." unique_id=1574968897]
 position = Vector2(0, -0.5)
 shape = SubResource("1")
+
+[node name="HealthBar" type="ProgressBar" parent="." unique_id=489125619]
+offset_left = -20.0
+offset_top = -19.0
+offset_right = 20.0
+offset_bottom = -14.0
+max_value = 10.0
+show_percentage = false

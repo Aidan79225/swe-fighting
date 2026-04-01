@@ -102,6 +102,7 @@ func _start_dash():
 func perform_swing():
 	is_swinging = true
 	
+	var hit_enemies = []
 	var enemies = get_tree().get_nodes_in_group("enemy")
 	for enemy in enemies:
 		var to_enemy = enemy.position - position
@@ -115,12 +116,20 @@ func perform_swing():
 		
 		if abs(angle_to_enemy) <= half_angle:
 			enemy.take_damage(SWING_DAMAGE)
+			hit_enemies.append(enemy)
+	
+	if hit_enemies.size() > 0:
+		_hitstop()
 	
 	queue_redraw()
 	
 	await get_tree().create_timer(0.15).timeout
 	is_swinging = false
 	queue_redraw()
+
+func _hitstop():
+	for i in range(10):
+		await get_tree().physics_frame
 
 func _draw():
 	if is_swinging:

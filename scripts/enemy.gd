@@ -10,9 +10,14 @@ var health = MAX_HEALTH
 var shoot_timer = 0.0
 var next_shoot_time = 2.0
 
+@onready var health_bar: ProgressBar = $HealthBar
+
 func _ready():
 	_reset_shoot_timer()
 	add_to_group("enemy")
+	if health_bar:
+		health_bar.max_value = MAX_HEALTH
+		health_bar.value = health
 
 func _physics_process(delta):
 	velocity = Vector2(-SPEED, 0)
@@ -49,6 +54,8 @@ func shoot():
 
 func take_damage(damage: int = 1):
 	health -= damage
+	if health_bar:
+		health_bar.value = health
 	if health <= 0:
 		var game_manager = get_tree().get_first_node_in_group("game_manager")
 		if game_manager:
