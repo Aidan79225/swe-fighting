@@ -1,0 +1,7 @@
+[gd_resource type="AtlasTexture" format=3 uid="uid://co4oxkfjqnshw"]
+
+[ext_resource type="Texture2D" uid="uid://c7g58j6w8grac" path="res://arts/Gemini_Generated_Image_ajfy5cajfy5cajfy.png" id="1_g348d"]
+
+[resource]
+atlas = ExtResource("1_g348d")
+region = Rect2(752.3333, 272.65793, 212.2154, 279.69077)

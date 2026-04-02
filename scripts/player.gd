@@ -20,6 +20,20 @@ const BOUNDARY_Y = 360  # Half of screen (720/2)
 const JUMP_COOLDOWN = 0.5
 const SWING_COOLDOWN = 0.3
 
+const SWING_TEXTURES_LEFT = [
+	preload("res://textures/character/swing_left_0.png"),
+	preload("res://textures/character/swing_left_1.png"),
+	preload("res://textures/character/swing_left_2.png"),
+	preload("res://textures/character/swing_left_3.png"),
+]
+
+const SWING_TEXTURES_RIGHT = [
+	preload("res://textures/character/swing_right_0.png"),
+	preload("res://textures/character/swing_right_1.png"),
+	preload("res://textures/character/swing_right_2.png"),
+	preload("res://textures/character/swing_right_3.png"),
+]
+
 var shoot_direction = Vector2(1, 0)
 var is_dashing = false
 var dash_cooldown_timer = 0.0
@@ -45,8 +59,10 @@ var jump_timer = 0.0
 var jump_phase = 0  # 0=ground, 1=up, 2=peak, 3=down
 
 var swing_pressed = false
+var swing_frame = 0
 
-@onready var sprite = $Sprite2D
+@onready var sprite_right = $SpriteRight
+@onready var sprite_left = $SpriteLeft
 @onready var shadow = $Shadow
 
 func _ready():
@@ -55,9 +71,15 @@ func _ready():
 	jump_cooldown_timer = 0.0
 	swing_cooldown_timer = 0.0
 	add_to_group("player")
-	if sprite:
-		base_scale = sprite.scale
-	_update_z_index()
+	if sprite_right:
+		base_scale = sprite_right.scale
+	_update_sprite()
+
+func _update_sprite():
+	if sprite_right and sprite_left:
+		var facing_left = swing_direction.x < 0
+		sprite_right.visible = not facing_left
+		sprite_left.visible = facing_left
 
 func _physics_process(delta):
 	if is_dashing:
@@ -78,6 +100,9 @@ func _physics_process(delta):
 	if swing_pressed and not is_swinging and swing_cooldown_timer <= 0:
 		perform_swing()
 		swing_pressed = false
+	
+	if is_swinging:
+		_update_swing_sprite()
 	
 	if is_jumping:
 		_clamp_to_screen(true)
@@ -168,9 +193,12 @@ func _process_jump_movement(delta):
 func _update_z_index():
 	z_index = int(position.y) + int(z_height)
 	
-	if sprite:
+	if sprite_right:
 		var height_scale = 1.0 + (z_height / JUMP_HEIGHT) * 0.3
-		sprite.scale = base_scale * height_scale
+		sprite_right.scale = base_scale * height_scale
+	if sprite_left:
+		var height_scale = 1.0 + (z_height / JUMP_HEIGHT) * 0.3
+		sprite_left.scale = base_scale * height_scale
 	
 	if shadow:
 		shadow.modulate.a = 0.3 - (z_height / JUMP_HEIGHT) * 0.2
@@ -208,6 +236,7 @@ func _do_jump():
 func perform_swing():
 	is_swinging = true
 	swing_cooldown_timer = SWING_COOLDOWN
+	swing_frame = 0
 	
 	# Use current input direction, or fall back to dash_direction
 	var input_dir = Input.get_vector("ui_left", "ui_right", "ui_up", "ui_down")
@@ -215,6 +244,19 @@ func perform_swing():
 	if swing_direction == Vector2.ZERO:
 		swing_direction = dash_direction
 	
+	_update_sprite()
+	
+	# Run swing animation (4 frames)
+	for i in range(4):
+		swing_frame = i
+		_update_swing_sprite()
+		_perform_swing_hit()
+		await get_tree().create_timer(0.04).timeout
+	
+	is_swinging = false
+	_update_sprite()
+
+func _perform_swing_hit():
 	var hit_enemies = []
 	var enemies = get_tree().get_nodes_in_group("enemy")
 	for enemy in enemies:
@@ -249,12 +291,13 @@ func perform_swing():
 	if hit_enemies.size() > 0:
 		_hitstop()
 		_screen_shake()
-	
-	queue_redraw()
-	
-	await get_tree().create_timer(0.15).timeout
-	is_swinging = false
-	queue_redraw()
+
+func _update_swing_sprite():
+	var facing_left = swing_direction.x < 0
+	var sprite = sprite_left if facing_left else sprite_right
+	if sprite:
+		var textures = SWING_TEXTURES_LEFT if facing_left else SWING_TEXTURES_RIGHT
+		sprite.texture = textures[swing_frame]
 
 func _hitstop():
 	for i in range(15):
@@ -269,23 +312,6 @@ func _screen_shake():
 			main.position = original_pos + offset
 			await get_tree().create_timer(0.02).timeout
 		main.position = original_pos
-
-func _draw():
-	if is_swinging:
-		var arc_points = 32
-		var dir = swing_direction.normalized()
-		var start_angle = dir.angle() - deg_to_rad(SWING_ANGLE / 2.0)
-		var end_angle = dir.angle() + deg_to_rad(SWING_ANGLE / 2.0)
-		
-		var points = PackedVector2Array()
-		points.append(Vector2.ZERO)
-		
-		for i in range(arc_points + 1):
-			var angle = lerp(start_angle, end_angle, float(i) / arc_points)
-			var point = Vector2(cos(angle), sin(angle)) * SWING_RANGE
-			points.append(point)
-		
-		draw_colored_polygon(points, Color(1, 1, 0.5, 0.5))
 
 func take_damage(damage_amount: int = 10):
 	if invulnerable:
